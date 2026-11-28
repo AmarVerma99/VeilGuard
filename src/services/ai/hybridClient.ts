@@ -21,8 +21,16 @@ export interface LocalDeviceCapability {
 }
 
 interface ChromeLanguageModelGlobal {
-  availability?: () => Promise<LocalModelAvailability>;
+  availability?: (options?: {
+    expectedInputs?: Array<{ type: "text"; languages?: string[] }>;
+    expectedOutputs?: Array<{ type: "text"; languages?: string[] }>;
+  }) => Promise<LocalModelAvailability>;
 }
+
+const ON_DEVICE_IO_OPTIONS = {
+  expectedInputs: [{ type: "text" as const, languages: ["en"] }],
+  expectedOutputs: [{ type: "text" as const, languages: ["en"] }],
+};
 
 /**
  * Probes Chrome's built-in Prompt API (Gemini Nano) availability without
@@ -37,7 +45,7 @@ export async function checkOnDeviceCapability(): Promise<LocalDeviceCapability> 
     const lm = (window as unknown as { LanguageModel?: ChromeLanguageModelGlobal })
       .LanguageModel;
     if (lm && typeof lm.availability === "function") {
-      const status = await lm.availability();
+      const status = await lm.availability(ON_DEVICE_IO_OPTIONS);
       if (status === "available") {
         return {
           status: "available",
@@ -126,6 +134,7 @@ export function createHybridGenerativeModel(options: {
       createOptions: {
         temperature: options.temperature ?? 0.2,
         topK: 3,
+        ...ON_DEVICE_IO_OPTIONS,
         ...(options.systemInstruction
           ? {
               initialPrompts: [
