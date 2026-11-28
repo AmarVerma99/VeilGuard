@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, EyeOff, FileCode2, ShieldCheck, X } from "lucide-react";
 import { segmentRedactedText } from "../services/privacy/rehydrate";
 import type { RedactedEntity } from "../types/privacy";
@@ -31,6 +31,15 @@ export function RedactionDiff({
 }: RedactionDiffProps) {
   const [showPayloadModal, setShowPayloadModal] = useState(false);
   const [revealInTooltip, setRevealInTooltip] = useState(false);
+
+  useEffect(() => {
+    if (!showPayloadModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowPayloadModal(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [showPayloadModal]);
 
   const segments = segmentRedactedText(redactedText, entities);
 
@@ -165,7 +174,12 @@ export function RedactionDiff({
       )}
 
       {showPayloadModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Cloud Payload Proof Inspector"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+        >
           <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
               <div>

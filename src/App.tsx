@@ -153,6 +153,11 @@ export function App() {
     setSavedId(null);
   };
 
+  const handleRawTextChange = (nextText: string) => {
+    setRawText(nextText);
+    setSavedId(null);
+  };
+
   const handleAddCustomTerm = () => {
     const trimmed = newCustomTerm.trim();
     if (!trimmed) return;
@@ -393,7 +398,7 @@ export function App() {
               isBusy={isBusy}
               onTitleChange={setTitle}
               onCategoryChange={setCategory}
-              onRawTextChange={setRawText}
+              onRawTextChange={handleRawTextChange}
               onNewCustomTermChange={setNewCustomTerm}
               onAddCustomTerm={handleAddCustomTerm}
               onRemoveCustomTerm={(term) =>

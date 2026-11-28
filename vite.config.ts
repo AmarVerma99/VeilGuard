@@ -7,13 +7,20 @@ export default defineConfig({
   build: {
     outDir: "dist",
     sourcemap: false,
+    chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes("node_modules/firebase") || id.includes("node_modules/@firebase")) {
+          if (
+            id.includes("node_modules/firebase") ||
+            id.includes("node_modules/@firebase")
+          ) {
             return "firebase-vendor";
           }
-          if (id.includes("node_modules/react") || id.includes("node_modules/lucide-react")) {
+          if (
+            id.includes("node_modules/react") ||
+            id.includes("node_modules/lucide-react")
+          ) {
             return "ui-vendor";
           }
           return undefined;

@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { FileUp, Play, Plus, Shield, Sparkles, X } from "lucide-react";
+import { Eraser, FileUp, Play, Plus, Shield, Sparkles, X } from "lucide-react";
 import { SAMPLE_DOCUMENTS } from "../data/sampleDocs";
 import type { DocumentCategory } from "../types/privacy";
 
@@ -62,14 +62,26 @@ export function InputPanel({
             Stays in browser RAM until masked locally
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => fileInputRef.current?.click()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-800"
-        >
-          <FileUp className="h-3.5 w-3.5 text-emerald-400" />
-          <span>Import File</span>
-        </button>
+        <div className="flex items-center gap-2">
+          {rawText && (
+            <button
+              type="button"
+              onClick={() => onRawTextChange("")}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
+            >
+              <Eraser className="h-3.5 w-3.5 text-slate-400" />
+              <span>Clear</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-800"
+          >
+            <FileUp className="h-3.5 w-3.5 text-emerald-400" />
+            <span>Import File</span>
+          </button>
+        </div>
         <input
           ref={fileInputRef}
           type="file"

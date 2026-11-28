@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { History, Trash2, X } from "lucide-react";
 import type { SanitizedAuditRecord } from "../types/privacy";
 
@@ -20,10 +21,24 @@ export function HistoryDrawer({
   onSelectAudit,
   onDeleteAudit,
 }: HistoryDrawerProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Sanitized Audit History"
+      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+    >
       <div className="flex h-full w-full max-w-md flex-col border-l border-slate-800 bg-slate-900 shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
           <div className="flex items-center gap-2">

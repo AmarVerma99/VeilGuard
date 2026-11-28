@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Cpu, Database, ShieldCheck, Sliders, X } from "lucide-react";
 import type { LocalDeviceCapability } from "../services/ai/hybridClient";
 import type { RemoteAppConfig } from "../types/privacy";
@@ -21,10 +22,24 @@ export function SystemConfigModal({
   remoteConfig,
   capability,
 }: SystemConfigModalProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Firebase and Hybrid AI System Diagnostics"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+    >
       <div className="w-full max-w-xl rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
           <div className="flex items-center gap-2">
