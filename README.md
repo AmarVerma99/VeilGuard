@@ -2,6 +2,8 @@
 
 > Built for **#BuildHybridAI 2026** using **Firebase AI Logic Hybrid Inference**, **App Check**, **Remote Config**, **Authentication**, **Cloud Firestore**, and **Firebase Hosting**.
 
+**Live Demo:** https://veilguard-hybridai-26.web.app
+
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](./LICENSE)
 [![Built with React + TypeScript + Vite](https://img.shields.io/badge/Stack-React%20%2B%20TypeScript%20%2B%20Vite-646cff)](./package.json)
 [![Firebase AI Logic](https://img.shields.io/badge/Firebase-AI%20Logic%20Hybrid-orange)](https://firebase.google.com/docs/ai-logic/hybrid)

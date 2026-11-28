@@ -74,12 +74,15 @@ function initFirebaseServices(): void {
 
   app = getApps().length > 0 ? getApps()[0] : initializeApp(firebaseConfig);
 
-  // Configure App Check debug token for local dev / CI before initializeAppCheck
+  // Configure App Check debug token strictly in local development before initializeAppCheck
   const debugTokenEnv = import.meta.env.VITE_FIREBASE_APPCHECK_DEBUG_TOKEN;
-  if (debugTokenEnv === "true") {
-    self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
-  } else if (typeof debugTokenEnv === "string" && debugTokenEnv.trim().length > 0) {
-    self.FIREBASE_APPCHECK_DEBUG_TOKEN = debugTokenEnv.trim();
+  if (import.meta.env.DEV && typeof debugTokenEnv === "string") {
+    const trimmedToken = debugTokenEnv.trim();
+    if (trimmedToken === "true") {
+      self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
+    } else if (trimmedToken.length > 0) {
+      self.FIREBASE_APPCHECK_DEBUG_TOKEN = trimmedToken;
+    }
   }
 
   const recaptchaKey = import.meta.env.VITE_FIREBASE_RECAPTCHA_ENTERPRISE_KEY;
@@ -89,13 +92,15 @@ function initFirebaseServices(): void {
         provider: new ReCaptchaEnterpriseProvider(recaptchaKey.trim()),
         isTokenAutoRefreshEnabled: true,
       });
-      appCheckStatus = debugTokenEnv ? "debug-token-active" : "recaptcha-enterprise-active";
+      appCheckStatus = self.FIREBASE_APPCHECK_DEBUG_TOKEN
+        ? "debug-token-active"
+        : "recaptcha-enterprise-active";
     } catch (err) {
       console.warn("App Check initialization warning:", err);
       appCheckStatus = "init-warning";
     }
   } else {
-    appCheckStatus = debugTokenEnv
+    appCheckStatus = self.FIREBASE_APPCHECK_DEBUG_TOKEN
       ? "debug-flag-set-needs-site-key"
       : "missing-recaptcha-key";
   }

@@ -1,6 +1,41 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+
+// Keep App E2E UI test deterministic regardless of local .env.local credentials
+vi.mock("../services/firebase", () => ({
+  app: null,
+  ai: null,
+  auth: null,
+  db: null,
+  appCheck: null,
+  remoteConfig: null,
+  appCheckStatus: "not-configured",
+  isFirebaseConfigured: false,
+  DEFAULT_REMOTE_CONFIG: {
+    cloudModelName: "gemini-2.5-flash",
+    preferOnDeviceRedaction: true,
+    maxOnDeviceChars: 6000,
+    defaultAnalysisFocus: "audit",
+    source: "default",
+  },
+  loadRemoteAppConfig: vi.fn().mockResolvedValue({
+    cloudModelName: "gemini-2.5-flash",
+    preferOnDeviceRedaction: true,
+    maxOnDeviceChars: 6000,
+    defaultAnalysisFocus: "audit",
+    source: "default",
+  }),
+  getFirebaseProjectInfo: vi.fn().mockReturnValue({
+    configured: false,
+    projectId: "unconfigured",
+    appCheckStatus: "not-configured",
+  }),
+  signInWithGoogle: vi.fn(),
+  signInAsGuest: vi.fn(),
+  signOutUser: vi.fn(),
+}));
+
 import App from "../App";
 
 // Keep clipboard interactions safe in jsdom
