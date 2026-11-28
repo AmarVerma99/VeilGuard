@@ -6,6 +6,7 @@ import type { RedactedEntity } from "../types/privacy";
 interface RedactionDiffProps {
   redactedText: string;
   entities: RedactedEntity[];
+  redactionCounts: Record<string, number>;
   aiWarning?: string;
   onToggleEntity: (id: string) => void;
   onAnalyzeRedacted: () => void;
@@ -22,6 +23,7 @@ const SOURCE_LABELS: Record<RedactedEntity["source"], string> = {
 export function RedactionDiff({
   redactedText,
   entities,
+  redactionCounts,
   aiWarning,
   onToggleEntity,
   onAnalyzeRedacted,
@@ -79,6 +81,19 @@ export function RedactionDiff({
 
       {redactedText ? (
         <>
+          {Object.keys(redactionCounts).length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {Object.entries(redactionCounts).map(([cat, count]) => (
+                <span
+                  key={cat}
+                  className="rounded-md border border-slate-700/80 bg-slate-950 px-2 py-0.5 font-mono text-[11px] text-slate-300"
+                >
+                  {cat}: <strong className="text-emerald-400">{count}</strong>
+                </span>
+              ))}
+            </div>
+          )}
+
           <div className="max-h-60 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-slate-200">
             {segments.map((seg, idx) =>
               seg.entity ? (

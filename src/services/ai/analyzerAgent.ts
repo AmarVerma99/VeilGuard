@@ -139,8 +139,9 @@ export async function runStage2Analysis(params: {
     const prompt = [
       `Document Category: ${params.category}`,
       `Primary Focus: ${params.focus}`,
-      "Analyze the REDACTED document below. Do NOT invent missing PII—keep placeholders like [PERSON_1], [EMAIL_1], [API_KEY_1] intact in `safeRewrite` (except advise rotating leaked secrets like [API_KEY_1]).",
-      "Return ONLY valid JSON with keys: riskLevel (low|medium|high|critical), riskScore (0-100), executiveSummary, findings ([{severity,title,detail}]), actionItems ([string]), safeRewrite (string).",
+      "Analyze the REDACTED document below. Do NOT invent missing PII—keep placeholders like [PERSON_1], [EMAIL_1], [API_KEY_1] intact in `safeRewrite` (and advise rotating leaked secrets like [API_KEY_1]).",
+      "Return ONLY valid JSON matching this exact structure (no markdown):",
+      '{"riskLevel":"low|medium|high|critical","riskScore":0,"executiveSummary":"...","findings":[{"severity":"low|medium|high","title":"...","detail":"..."}],"actionItems":["..."],"safeRewrite":"..."}',
       "",
       "REDACTED DOCUMENT:",
       params.redactedText,

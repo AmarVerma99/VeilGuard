@@ -1,0 +1,16 @@
+{
+  "name": "VeilGuard — Hybrid AI Privacy Shield",
+  "short_name": "VeilGuard",
+  "description": "Local-First Privacy Shield & Hybrid AI Document Analyzer powered by Firebase AI Logic.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

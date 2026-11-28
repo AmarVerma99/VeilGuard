@@ -50,6 +50,10 @@ VeilGuard/
 ├── LICENSE                      # Apache License 2.0
 ├── README.md                    # Documentation & setup guide
 ├── SRS.md                       # Software Requirements Specification
+├── VeilGuard_Step_By_Step_Execution_Guide.pdf # Complete hackathon execution guide
+├── public/
+│   ├── favicon.svg              # App icon
+│   └── manifest.webmanifest     # PWA manifest
 ├── package.json
 ├── tsconfig.json
 ├── tsconfig.app.json
@@ -131,9 +135,10 @@ npx -y firebase-tools@latest init ailogic
 npx -y firebase-tools@latest deploy --only firestore:rules,remoteconfig
 ```
 
-### 4. Run Locally
+### 4. Run Tests & Start Locally
 
 ```bash
+npm test
 npm run dev
 ```
 

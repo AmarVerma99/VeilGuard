@@ -11,6 +11,7 @@ import { TelemetryBar } from "./components/TelemetryBar";
 import { SAMPLE_DOCUMENTS } from "./data/sampleDocs";
 import {
   checkOnDeviceCapability,
+  warmupOnDeviceModel,
   type LocalDeviceCapability,
 } from "./services/ai/hybridClient";
 import { runStage1Redaction } from "./services/ai/redactorAgent";
@@ -88,6 +89,7 @@ export function App() {
   const [audits, setAudits] = useState<SanitizedAuditRecord[]>([]);
   const [loadingAudits, setLoadingAudits] = useState(false);
   const [configModalOpen, setConfigModalOpen] = useState(false);
+  const [nanoDownloadPct, setNanoDownloadPct] = useState<number | null>(null);
 
   const projectInfo = getFirebaseProjectInfo();
 
@@ -310,6 +312,26 @@ export function App() {
     setAudits((prev) => prev.filter((a) => a.id !== auditId));
   };
 
+  const handleWarmupNano = async () => {
+    setAuthError(null);
+    setNanoDownloadPct(0);
+    try {
+      await warmupOnDeviceModel(remoteConfig.cloudModelName, (pct) => {
+        setNanoDownloadPct(pct);
+      });
+      const updated = await checkOnDeviceCapability();
+      setCapability(updated);
+    } catch (err) {
+      setAuthError(
+        err instanceof Error
+          ? err.message
+          : "Unable to initialize on-device Gemini Nano model.",
+      );
+    } finally {
+      setNanoDownloadPct(null);
+    }
+  };
+
   const maskedCount = entities.filter((e) => e.enabled).length;
   const isBusy = isRunningStage1 || isRunningStage2;
 
@@ -319,8 +341,10 @@ export function App() {
         user={user}
         online={online}
         capability={capability}
+        nanoDownloadPct={nanoDownloadPct}
         modePreference={modePreference}
         onModeChange={setModePreference}
+        onWarmupNano={() => void handleWarmupNano()}
         onSignInGoogle={handleSignInGoogle}
         onSignInGuest={handleSignInGuest}
         onSignOut={() => void signOutUser()}
@@ -384,6 +408,7 @@ export function App() {
             <RedactionDiff
               redactedText={redactedText}
               entities={entities}
+              redactionCounts={redactionCounts}
               aiWarning={stage1Warning}
               onToggleEntity={handleToggleEntity}
               onAnalyzeRedacted={handleAnalyzeRedacted}

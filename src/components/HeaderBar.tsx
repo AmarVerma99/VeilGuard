@@ -17,8 +17,10 @@ interface HeaderBarProps {
   user: User | null;
   online: boolean;
   capability: LocalDeviceCapability;
+  nanoDownloadPct: number | null;
   modePreference: HybridModePreference;
   onModeChange: (mode: HybridModePreference) => void;
+  onWarmupNano: () => void;
   onSignInGoogle: () => void;
   onSignInGuest: () => void;
   onSignOut: () => void;
@@ -31,8 +33,10 @@ export function HeaderBar({
   user,
   online,
   capability,
+  nanoDownloadPct,
   modePreference,
   onModeChange,
+  onWarmupNano,
   onSignInGoogle,
   onSignInGuest,
   onSignOut,
@@ -76,15 +80,29 @@ export function HeaderBar({
           >
             <Cpu className="h-3.5 w-3.5" />
             <span>
-              {capability.status === "available"
-                ? "Nano Ready"
-                : capability.status === "downloadable"
-                  ? "Nano Downloadable"
-                  : capability.status === "downloading"
-                    ? "Nano Downloading"
-                    : "Cloud Fallback"}
+              {nanoDownloadPct !== null
+                ? `Downloading Nano ${nanoDownloadPct}%`
+                : capability.status === "available"
+                  ? "Nano Ready"
+                  : capability.status === "downloadable"
+                    ? "Nano Downloadable"
+                    : capability.status === "downloading"
+                      ? "Nano Downloading"
+                      : "Cloud Fallback"}
             </span>
           </div>
+
+          {firebaseConfigured &&
+            capability.status === "downloadable" &&
+            nanoDownloadPct === null && (
+              <button
+                type="button"
+                onClick={onWarmupNano}
+                className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-500/25"
+              >
+                Download Nano
+              </button>
+            )}
 
           <div
             className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${

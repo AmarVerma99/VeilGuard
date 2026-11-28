@@ -50,7 +50,7 @@ export async function checkOnDeviceCapability(): Promise<LocalDeviceCapability> 
           detail:
             status === "downloading"
               ? "Gemini Nano downloading on-device"
-              : "Gemini Nano downloadable on first prompt",
+              : "Gemini Nano downloadable on user action",
         };
       }
       return {
@@ -73,7 +73,7 @@ export async function checkOnDeviceCapability(): Promise<LocalDeviceCapability> 
       if (caps.available === "after-download") {
         return {
           status: "downloadable",
-          detail: "Gemini Nano downloadable on first prompt",
+          detail: "Gemini Nano downloadable on user action",
         };
       }
     }
@@ -126,6 +126,16 @@ export function createHybridGenerativeModel(options: {
       createOptions: {
         temperature: options.temperature ?? 0.2,
         topK: 3,
+        ...(options.systemInstruction
+          ? {
+              initialPrompts: [
+                {
+                  role: "system",
+                  content: [{ type: "text", value: options.systemInstruction }],
+                },
+              ],
+            }
+          : {}),
       },
     },
     inCloudParams: {
@@ -140,6 +150,23 @@ export function createHybridGenerativeModel(options: {
   };
 
   return getGenerativeModel(ai, hybridParams);
+}
+
+/**
+ * Triggers Chrome's on-device Gemini Nano model download via Firebase AI Logic's
+ * official initializeDeviceModel hook when triggered by a user click.
+ */
+export async function warmupOnDeviceModel(
+  cloudModelName: string,
+  onProgress?: (pct: number) => void,
+): Promise<void> {
+  const model = createHybridGenerativeModel({
+    mode: InferenceMode.PREFER_ON_DEVICE,
+    cloudModelName,
+  });
+  await model.initializeDeviceModel((progressValue) => {
+    onProgress?.(Math.round(progressValue * 100));
+  });
 }
 
 export function mapInferenceSource(
