@@ -1,0 +1,178 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structures:
+//
+// Collection: /users/{userId}/audits/{auditId}
+// Document ID: auto-generated auditId (scoped under Firebase Auth userId)
+// Fields:
+//   - userId: string (required, immutable, must equal path {userId} and request.auth.uid)
+//   - title: string (required, 1..200 chars) - sanitized document title
+//   - category: string (required, enum: 'healthcare' | 'legal' | 'support' | 'hr' | 'custom')
+//   - redactedText: string (required, 1..50000 chars) - PII-masked document text
+//   - redactionCounts: map (required, size <= 25) - counts by entity category
+//   - analysis: map (required, exact keys: riskLevel, riskScore, executiveSummary, findings, actionItems, safeRewrite)
+//       - riskLevel: string (required, enum: 'low' | 'medium' | 'high' | 'critical')
+//       - riskScore: int | float (required, 0..100)
+//       - executiveSummary: string (required, 0..5000 chars)
+//       - findings: list (required, size <= 25)
+//       - actionItems: list (required, size <= 25)
+//       - safeRewrite: string (required, 0..50000 chars)
+//   - telemetry: map (required, exact keys: stage1Engine, stage1LatencyMs, stage2Engine, stage2LatencyMs, online)
+//       - stage1Engine: string (required, enum: 'on-device' | 'cloud' | 'regex-only')
+//       - stage1LatencyMs: number (required, 0..600000)
+//       - stage2Engine: string (required, enum: 'cloud' | 'on-device' | 'offline-unavailable')
+//       - stage2LatencyMs: number (required, 0..600000)
+//       - online: bool (required)
+//   - createdAt: timestamp (required, immutable, must equal request.time on create)
+//
+// Note: No /users/{userId} parent document is read or written by the application;
+// access to /users/{userId} and all other paths remains denied by default.
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    // Check if the user is authenticated (Google Sign-In or Anonymous Guest)
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated user owns the target userId path
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Validate required top-level fields exist
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate that the document contains only the allowed top-level fields
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate that a map contains the exact set of required/allowed keys
+    function hasExactKeys(mapData, keys) {
+      return mapData is map &&
+             mapData.keys().hasAll(keys) &&
+             mapData.keys().hasOnly(keys);
+    }
+
+    // Validate that immutable fields have not changed on update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate string type and inclusive length bounds
+    function isValidString(value, minLen, maxLen) {
+      return value is string &&
+             value.size() >= minLen &&
+             value.size() <= maxLen;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidAnalysis(analysis) {
+      let allowedKeys = [
+        'riskLevel',
+        'riskScore',
+        'executiveSummary',
+        'findings',
+        'actionItems',
+        'safeRewrite'
+      ];
+      return hasExactKeys(analysis, allowedKeys) &&
+             analysis.riskLevel is string &&
+             analysis.riskLevel in ['low', 'medium', 'high', 'critical'] &&
+             (analysis.riskScore is int || analysis.riskScore is float) &&
+             analysis.riskScore >= 0 &&
+             analysis.riskScore <= 100 &&
+             isValidString(analysis.executiveSummary, 0, 5000) &&
+             analysis.findings is list &&
+             analysis.findings.size() <= 25 &&
+             analysis.actionItems is list &&
+             analysis.actionItems.size() <= 25 &&
+             isValidString(analysis.safeRewrite, 0, 50000);
+    }
+
+    function isValidTelemetry(telemetry) {
+      let allowedKeys = [
+        'stage1Engine',
+        'stage1LatencyMs',
+        'stage2Engine',
+        'stage2LatencyMs',
+        'online'
+      ];
+      return hasExactKeys(telemetry, allowedKeys) &&
+             telemetry.stage1Engine is string &&
+             telemetry.stage1Engine in ['on-device', 'cloud', 'regex-only'] &&
+             telemetry.stage1LatencyMs is number &&
+             telemetry.stage1LatencyMs >= 0 &&
+             telemetry.stage1LatencyMs <= 600000 &&
+             telemetry.stage2Engine is string &&
+             telemetry.stage2Engine in ['cloud', 'on-device', 'offline-unavailable'] &&
+             telemetry.stage2LatencyMs is number &&
+             telemetry.stage2LatencyMs >= 0 &&
+             telemetry.stage2LatencyMs <= 600000 &&
+             telemetry.online is bool;
+    }
+
+    function isValidAudit(data, userId) {
+      let allowedKeys = [
+        'userId',
+        'title',
+        'category',
+        'redactedText',
+        'redactionCounts',
+        'analysis',
+        'telemetry',
+        'createdAt'
+      ];
+      return hasRequiredFields(allowedKeys) &&
+             hasOnlyAllowedFields(allowedKeys) &&
+             data.userId is string &&
+             data.userId == userId &&
+             isValidString(data.title, 1, 200) &&
+             data.category is string &&
+             data.category in ['healthcare', 'legal', 'support', 'hr', 'custom'] &&
+             isValidString(data.redactedText, 1, 50000) &&
+             data.redactionCounts is map &&
+             data.redactionCounts.size() <= 25 &&
+             isValidAnalysis(data.analysis) &&
+             isValidTelemetry(data.telemetry) &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Per-user sanitized audit history (only collection used by VeilGuard)
+    match /users/{userId}/audits/{auditId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidAudit(request.resource.data, userId) &&
+                       request.resource.data.createdAt == request.time;
+      allow update: if isOwner(userId) &&
+                       isValidAudit(request.resource.data, userId) &&
+                       areImmutableFieldsUnchanged(['userId', 'createdAt']);
+      allow delete: if isOwner(userId);
+    }
+
+    // Default deny all reads and writes everywhere else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

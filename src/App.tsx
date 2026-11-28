@@ -1,0 +1,427 @@
+import { useCallback, useEffect, useState } from "react";
+import { onAuthStateChanged, type User } from "firebase/auth";
+import { Info } from "lucide-react";
+import { AnalysisPanel } from "./components/AnalysisPanel";
+import { HeaderBar } from "./components/HeaderBar";
+import { HistoryDrawer } from "./components/HistoryDrawer";
+import { InputPanel } from "./components/InputPanel";
+import { RedactionDiff } from "./components/RedactionDiff";
+import { SystemConfigModal } from "./components/SystemConfigModal";
+import { TelemetryBar } from "./components/TelemetryBar";
+import { SAMPLE_DOCUMENTS } from "./data/sampleDocs";
+import {
+  checkOnDeviceCapability,
+  type LocalDeviceCapability,
+} from "./services/ai/hybridClient";
+import { runStage1Redaction } from "./services/ai/redactorAgent";
+import { runStage2Analysis } from "./services/ai/analyzerAgent";
+import {
+  auth,
+  DEFAULT_REMOTE_CONFIG,
+  getFirebaseProjectInfo,
+  isFirebaseConfigured,
+  loadRemoteAppConfig,
+  signInAsGuest,
+  signInWithGoogle,
+  signOutUser,
+} from "./services/firebase";
+import { applyRedactions } from "./services/privacy/regexGuard";
+import {
+  deleteSanitizedAudit,
+  listSanitizedAudits,
+  saveSanitizedAudit,
+} from "./services/storage/auditRepo";
+import type {
+  AnalysisResult,
+  DocumentCategory,
+  HybridModePreference,
+  RedactedEntity,
+  RemoteAppConfig,
+  SanitizedAuditRecord,
+  TelemetryData,
+} from "./types/privacy";
+
+export function App() {
+  const defaultSample = SAMPLE_DOCUMENTS[0];
+
+  const [user, setUser] = useState<User | null>(null);
+  const [online, setOnline] = useState<boolean>(
+    typeof navigator !== "undefined" ? navigator.onLine : true,
+  );
+  const [capability, setCapability] = useState<LocalDeviceCapability>({
+    status: "unavailable",
+    detail: "Checking on-device Gemini Nano availability...",
+  });
+  const [remoteConfig, setRemoteConfig] = useState<RemoteAppConfig>(
+    DEFAULT_REMOTE_CONFIG,
+  );
+  const [modePreference, setModePreference] =
+    useState<HybridModePreference>("auto");
+
+  const [title, setTitle] = useState(defaultSample.title);
+  const [category, setCategory] = useState<DocumentCategory>(
+    defaultSample.category,
+  );
+  const [rawText, setRawText] = useState(defaultSample.content);
+  const [customTerms, setCustomTerms] = useState<string[]>([]);
+  const [newCustomTerm, setNewCustomTerm] = useState("");
+  const [focus, setFocus] = useState<"audit" | "summary" | "rewrite">("audit");
+
+  const [entities, setEntities] = useState<RedactedEntity[]>([]);
+  const [redactedText, setRedactedText] = useState("");
+  const [redactionCounts, setRedactionCounts] = useState<Record<string, number>>(
+    {},
+  );
+  const [stage1Warning, setStage1Warning] = useState<string | undefined>();
+
+  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [stage2Warning, setStage2Warning] = useState<string | undefined>();
+  const [telemetry, setTelemetry] = useState<TelemetryData | null>(null);
+
+  const [isRunningStage1, setIsRunningStage1] = useState(false);
+  const [isRunningStage2, setIsRunningStage2] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [savedId, setSavedId] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [audits, setAudits] = useState<SanitizedAuditRecord[]>([]);
+  const [loadingAudits, setLoadingAudits] = useState(false);
+  const [configModalOpen, setConfigModalOpen] = useState(false);
+
+  const projectInfo = getFirebaseProjectInfo();
+
+  useEffect(() => {
+    const handleOnline = () => setOnline(true);
+    const handleOffline = () => setOnline(false);
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+
+    void checkOnDeviceCapability().then(setCapability);
+    void loadRemoteAppConfig().then((cfg) => {
+      setRemoteConfig(cfg);
+      setFocus(cfg.defaultAnalysisFocus);
+      if (!cfg.preferOnDeviceRedaction) {
+        setModePreference("only-cloud");
+      }
+    });
+
+    const unsub = auth
+      ? onAuthStateChanged(auth, (nextUser) => {
+          setUser(nextUser);
+        })
+      : undefined;
+
+    return () => {
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+      unsub?.();
+    };
+  }, []);
+
+  const refreshAudits = useCallback(async (uid: string) => {
+    setLoadingAudits(true);
+    try {
+      const items = await listSanitizedAudits(uid);
+      setAudits(items);
+    } finally {
+      setLoadingAudits(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (historyOpen && user) {
+      void refreshAudits(user.uid);
+    }
+  }, [historyOpen, user, refreshAudits]);
+
+  const handleSelectSample = (sampleId: string) => {
+    const found = SAMPLE_DOCUMENTS.find((s) => s.id === sampleId);
+    if (!found) return;
+    setTitle(found.title);
+    setCategory(found.category);
+    setRawText(found.content);
+    setEntities([]);
+    setRedactedText("");
+    setRedactionCounts({});
+    setAnalysis(null);
+    setTelemetry(null);
+    setStage1Warning(undefined);
+    setStage2Warning(undefined);
+    setSavedId(null);
+  };
+
+  const handleAddCustomTerm = () => {
+    const trimmed = newCustomTerm.trim();
+    if (!trimmed) return;
+    if (!customTerms.includes(trimmed)) {
+      setCustomTerms((prev) => [...prev, trimmed]);
+    }
+    setNewCustomTerm("");
+  };
+
+  const handleToggleEntity = (entityId: string) => {
+    const updated = entities.map((ent) =>
+      ent.id === entityId ? { ...ent, enabled: !ent.enabled } : ent,
+    );
+    setEntities(updated);
+    const { redactedText: nextText, counts } = applyRedactions(rawText, updated);
+    setRedactedText(nextText);
+    setRedactionCounts(counts);
+  };
+
+  const executeStage1 = async () => {
+    setIsRunningStage1(true);
+    setStage1Warning(undefined);
+    setSavedId(null);
+    try {
+      const res = await runStage1Redaction({
+        rawText,
+        customTerms,
+        modePreference,
+        cloudModelName: remoteConfig.cloudModelName,
+        maxOnDeviceChars: remoteConfig.maxOnDeviceChars,
+      });
+      setEntities(res.entities);
+      setRedactedText(res.redactedText);
+      setRedactionCounts(res.counts);
+      setStage1Warning(res.aiWarning);
+      setTelemetry({
+        stage1Engine: res.stage1Engine,
+        stage1LatencyMs: res.stage1LatencyMs,
+        stage2Engine: "offline-unavailable",
+        stage2LatencyMs: 0,
+        online,
+      });
+      return res;
+    } finally {
+      setIsRunningStage1(false);
+    }
+  };
+
+  const executeStage2 = async (
+    sanitizedInput: string,
+    stage1Telemetry?: { engine: TelemetryData["stage1Engine"]; latencyMs: number },
+  ) => {
+    setIsRunningStage2(true);
+    setStage2Warning(undefined);
+    setSavedId(null);
+    try {
+      const res = await runStage2Analysis({
+        redactedText: sanitizedInput,
+        category,
+        focus,
+        modePreference,
+        cloudModelName: remoteConfig.cloudModelName,
+      });
+      setAnalysis(res.analysis);
+      setStage2Warning(res.warning);
+      setTelemetry((prev) => ({
+        stage1Engine:
+          stage1Telemetry?.engine ?? prev?.stage1Engine ?? "regex-only",
+        stage1LatencyMs:
+          stage1Telemetry?.latencyMs ?? prev?.stage1LatencyMs ?? 0,
+        stage2Engine: res.stage2Engine,
+        stage2LatencyMs: res.stage2LatencyMs,
+        online,
+      }));
+    } finally {
+      setIsRunningStage2(false);
+    }
+  };
+
+  const handleRunShieldOnly = async () => {
+    setAnalysis(null);
+    setStage2Warning(undefined);
+    await executeStage1();
+  };
+
+  const handleRunFullPipeline = async () => {
+    const s1 = await executeStage1();
+    await executeStage2(s1.redactedText, {
+      engine: s1.stage1Engine,
+      latencyMs: s1.stage1LatencyMs,
+    });
+  };
+
+  const handleAnalyzeRedacted = async () => {
+    if (!redactedText) return;
+    await executeStage2(redactedText);
+  };
+
+  const handleSaveAudit = async () => {
+    if (!user || !analysis || !telemetry || !redactedText) return;
+    setIsSaving(true);
+    try {
+      const id = await saveSanitizedAudit({
+        userId: user.uid,
+        title,
+        category,
+        redactedText,
+        redactionCounts,
+        analysis,
+        telemetry,
+      });
+      setSavedId(id);
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : "Failed to save audit to Firestore.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleSignInGoogle = async () => {
+    setAuthError(null);
+    try {
+      await signInWithGoogle();
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Google sign-in failed.");
+    }
+  };
+
+  const handleSignInGuest = async () => {
+    setAuthError(null);
+    try {
+      await signInAsGuest();
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : "Guest authentication failed.",
+      );
+    }
+  };
+
+  const handleLoadSavedAudit = (audit: SanitizedAuditRecord) => {
+    setTitle(audit.title);
+    setCategory(audit.category);
+    setRawText(audit.redactedText);
+    setEntities([]);
+    setRedactedText(audit.redactedText);
+    setRedactionCounts(audit.redactionCounts);
+    setAnalysis(audit.analysis);
+    setTelemetry(audit.telemetry);
+    setSavedId(audit.id);
+  };
+
+  const handleDeleteAudit = async (auditId: string) => {
+    if (!user) return;
+    await deleteSanitizedAudit(user.uid, auditId);
+    setAudits((prev) => prev.filter((a) => a.id !== auditId));
+  };
+
+  const maskedCount = entities.filter((e) => e.enabled).length;
+  const isBusy = isRunningStage1 || isRunningStage2;
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <HeaderBar
+        user={user}
+        online={online}
+        capability={capability}
+        modePreference={modePreference}
+        onModeChange={setModePreference}
+        onSignInGoogle={handleSignInGoogle}
+        onSignInGuest={handleSignInGuest}
+        onSignOut={() => void signOutUser()}
+        onOpenHistory={() => setHistoryOpen(true)}
+        onOpenConfig={() => setConfigModalOpen(true)}
+        firebaseConfigured={isFirebaseConfigured}
+      />
+
+      <main className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6">
+        {!isFirebaseConfigured && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+            <div>
+              <strong>Firebase Setup Pending:</strong> Copy{" "}
+              <code className="rounded bg-slate-900 px-1 py-0.5">.env.example</code>{" "}
+              to <code className="rounded bg-slate-900 px-1 py-0.5">.env.local</code>{" "}
+              with your Firebase Web App config and App Check settings to activate
+              Firebase AI Logic, Auth, Remote Config, and Firestore. The local
+              regex privacy shield already runs offline right now.
+            </div>
+          </div>
+        )}
+
+        {authError && (
+          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200">
+            {authError}
+          </div>
+        )}
+
+        <TelemetryBar
+          telemetry={telemetry}
+          maskedCount={maskedCount}
+          isRunningStage1={isRunningStage1}
+          isRunningStage2={isRunningStage2}
+        />
+
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="space-y-4">
+            <InputPanel
+              title={title}
+              category={category}
+              rawText={rawText}
+              customTerms={customTerms}
+              newCustomTerm={newCustomTerm}
+              focus={focus}
+              isBusy={isBusy}
+              onTitleChange={setTitle}
+              onCategoryChange={setCategory}
+              onRawTextChange={setRawText}
+              onNewCustomTermChange={setNewCustomTerm}
+              onAddCustomTerm={handleAddCustomTerm}
+              onRemoveCustomTerm={(term) =>
+                setCustomTerms((prev) => prev.filter((t) => t !== term))
+              }
+              onFocusChange={setFocus}
+              onSelectSample={handleSelectSample}
+              onRunShieldOnly={handleRunShieldOnly}
+              onRunFullPipeline={handleRunFullPipeline}
+            />
+
+            <RedactionDiff
+              redactedText={redactedText}
+              entities={entities}
+              aiWarning={stage1Warning}
+              onToggleEntity={handleToggleEntity}
+              onAnalyzeRedacted={handleAnalyzeRedacted}
+              isAnalyzing={isRunningStage2}
+            />
+          </div>
+
+          <AnalysisPanel
+            analysis={analysis}
+            entities={entities}
+            warning={stage2Warning}
+            isSaving={isSaving}
+            savedId={savedId}
+            canSaveToCloud={Boolean(user && isFirebaseConfigured)}
+            onSaveAudit={handleSaveAudit}
+          />
+        </div>
+      </main>
+
+      <HistoryDrawer
+        open={historyOpen}
+        audits={audits}
+        loading={loadingAudits}
+        isAuthenticated={Boolean(user)}
+        onClose={() => setHistoryOpen(false)}
+        onSelectAudit={handleLoadSavedAudit}
+        onDeleteAudit={(id) => void handleDeleteAudit(id)}
+      />
+
+      <SystemConfigModal
+        open={configModalOpen}
+        onClose={() => setConfigModalOpen(false)}
+        projectInfo={projectInfo}
+        remoteConfig={remoteConfig}
+        capability={capability}
+      />
+    </div>
+  );
+}
+
+export default App;

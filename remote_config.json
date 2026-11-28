@@ -1,0 +1,32 @@
+{
+  "parameters": {
+    "cloud_model_name": {
+      "defaultValue": {
+        "value": "gemini-2.5-flash"
+      },
+      "description": "Cloud Gemini model used by Firebase AI Logic for Stage 2 analysis and cloud fallback.",
+      "valueType": "STRING"
+    },
+    "prefer_on_device_redaction": {
+      "defaultValue": {
+        "value": "true"
+      },
+      "description": "Whether Stage 1 PII redaction prefers on-device Gemini Nano execution.",
+      "valueType": "BOOLEAN"
+    },
+    "max_on_device_chars": {
+      "defaultValue": {
+        "value": "6000"
+      },
+      "description": "Maximum character length sent to on-device Gemini Nano in a single chunk.",
+      "valueType": "NUMBER"
+    },
+    "default_analysis_focus": {
+      "defaultValue": {
+        "value": "audit"
+      },
+      "description": "Default Stage 2 analysis mode: audit, summary, or rewrite.",
+      "valueType": "STRING"
+    }
+  }
+}
