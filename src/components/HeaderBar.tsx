@@ -1,10 +1,9 @@
 import {
-  Cpu,
   History,
   LogIn,
   LogOut,
   RefreshCw,
-  Settings2,
+  Settings,
   ShieldCheck,
   UserCheck,
   Wifi,
@@ -53,45 +52,47 @@ export function HeaderBar({
 }: HeaderBarProps) {
   const effectiveOnline = online && !simulateOffline;
 
-  const capBadgeClasses =
+  const dotColor =
     capability.status === "available"
-      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+      ? "bg-emerald-500"
       : capability.status === "downloadable" || capability.status === "downloading"
-        ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
-        : "border-slate-700 bg-slate-800/80 text-slate-300";
+        ? "bg-amber-500"
+        : "bg-slate-400";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/95 backdrop-blur">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 ring-1 ring-emerald-500/40">
-            <ShieldCheck className="h-5 w-5 text-emerald-400" />
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+        {/* Brand */}
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-700 text-white shadow-xs">
+            <ShieldCheck className="h-5 w-5" />
           </div>
-          <div>
+          <div className="leading-tight">
             <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold tracking-tight text-white">
+              <h1 className="text-[15px] font-semibold tracking-tight text-slate-900">
                 VeilGuard
               </h1>
-              <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+              <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
                 Hybrid AI
               </span>
             </div>
-            <p className="text-xs text-slate-400">
-              Mask PII On-Device · Analyze Safely in Cloud
+            <p className="text-[11px] text-slate-500">
+              Mask PII on your device before cloud analysis
             </p>
           </div>
         </div>
 
+        {/* Clean Utility Bar */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* On-device Gemini Nano status + refresh */}
+          {/* Device AI status */}
           <div
             title={capability.detail}
-            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium ${capBadgeClasses}`}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-medium text-slate-700"
           >
-            <Cpu className="h-3.5 w-3.5" />
+            <span className={`h-2 w-2 rounded-full ${dotColor}`} />
             <span>
               {nanoDownloadPct !== null
-                ? `Downloading Nano ${nanoDownloadPct}%`
+                ? `Downloading ${nanoDownloadPct}%`
                 : capability.status === "available"
                   ? "Nano Ready"
                   : capability.status === "downloadable"
@@ -103,8 +104,8 @@ export function HeaderBar({
             <button
               type="button"
               onClick={onRefreshCapability}
-              title="Re-check on-device Gemini Nano status"
-              className="ml-0.5 rounded p-0.5 opacity-75 transition hover:bg-white/10 hover:opacity-100"
+              title="Re-check local Gemini Nano status"
+              className="rounded p-0.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700"
             >
               <RefreshCw className="h-3 w-3" />
             </button>
@@ -117,96 +118,86 @@ export function HeaderBar({
               <button
                 type="button"
                 onClick={onWarmupNano}
-                title="Trigger or check Chrome Gemini Nano model download"
-                className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-500/25"
+                className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800 transition hover:bg-amber-100"
               >
                 {capability.status === "downloading" ? "Check Download" : "Download Nano"}
               </button>
             )}
 
-          {/* Online / Simulate Offline toggle */}
+          {/* Online / Simulate Offline */}
           <button
             type="button"
             onClick={onToggleSimulateOffline}
             title={
               simulateOffline
-                ? "Simulated Offline Mode active — click to go back Online"
-                : "Click to simulate Offline Mode and test local-only behavior"
+                ? "Simulated Offline active — click to return Online"
+                : "Click to simulate Offline Mode"
             }
-            className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
               effectiveOnline
-                ? "border-sky-500/30 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20"
-                : "border-rose-500/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
+                ? "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                : "border-rose-300 bg-rose-50 text-rose-700 hover:bg-rose-100"
             }`}
           >
             {effectiveOnline ? (
-              <Wifi className="h-3.5 w-3.5" />
+              <Wifi className="h-3.5 w-3.5 text-teal-600" />
             ) : (
-              <WifiOff className="h-3.5 w-3.5" />
+              <WifiOff className="h-3.5 w-3.5 text-rose-600" />
             )}
             <span>
               {!online
-                ? "Offline (Network)"
+                ? "Offline"
                 : simulateOffline
                   ? "Simulated Offline"
                   : "Online"}
             </span>
           </button>
 
-          <label className="flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900 px-2.5 py-1 text-xs text-slate-300">
-            <span className="text-slate-400">Engine:</span>
-            <select
-              aria-label="Hybrid Inference Mode"
-              value={modePreference}
-              onChange={(e) => onModeChange(e.target.value as HybridModePreference)}
-              className="bg-transparent font-medium text-slate-100 focus:outline-none"
-            >
-              <option value="auto" className="bg-slate-900">
-                Auto Hybrid (Local → Cloud)
-              </option>
-              <option value="prefer-on-device" className="bg-slate-900">
-                Prefer Local AI (Both)
-              </option>
-              <option value="only-on-device" className="bg-slate-900">
-                Strict On-Device Only
-              </option>
-              <option value="only-cloud" className="bg-slate-900">
-                Cloud Fallback Demo
-              </option>
-            </select>
-          </label>
-
-          <button
-            type="button"
-            onClick={onOpenConfig}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
+          {/* Engine Mode */}
+          <select
+            aria-label="Hybrid Inference Mode"
+            value={modePreference}
+            onChange={(e) => onModeChange(e.target.value as HybridModePreference)}
+            className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:border-slate-300 focus:border-teal-600 focus:outline-none"
           >
-            <Settings2 className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">System</span>
-          </button>
+            <option value="auto">Auto Hybrid (Local → Cloud)</option>
+            <option value="prefer-on-device">Prefer Local AI (Both)</option>
+            <option value="only-on-device">Strict On-Device Only</option>
+            <option value="only-cloud">Cloud Fallback Demo</option>
+          </select>
 
           <button
             type="button"
             onClick={onOpenHistory}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 transition hover:border-slate-600 hover:text-white"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
           >
-            <History className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Audits</span>
+            <History className="h-3.5 w-3.5 text-slate-500" />
+            <span>Audits</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onOpenConfig}
+            title="System & Firebase Diagnostics"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+          >
+            <Settings className="h-3.5 w-3.5 text-slate-500" />
+            <span className="hidden sm:inline">System</span>
           </button>
 
           {firebaseConfigured && (
             <>
               {user ? (
-                <div className="flex items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900 px-2.5 py-1 text-xs">
-                  <UserCheck className="h-3.5 w-3.5 text-emerald-400" />
-                  <span className="max-w-[120px] truncate text-slate-200">
+                <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs">
+                  <UserCheck className="h-3.5 w-3.5 text-teal-700" />
+                  <span className="max-w-[115px] truncate font-medium text-slate-800">
                     {user.isAnonymous ? "Guest Judge" : user.displayName || user.email}
                   </span>
                   <button
                     type="button"
                     onClick={onSignOut}
                     title="Sign Out"
-                    className="text-slate-400 transition hover:text-rose-300"
+                    className="rounded p-0.5 text-slate-400 transition hover:bg-slate-200 hover:text-rose-600"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                   </button>
@@ -216,14 +207,14 @@ export function HeaderBar({
                   <button
                     type="button"
                     onClick={onSignInGuest}
-                    className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-600 hover:bg-slate-800"
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
                   >
                     Guest Mode
                   </button>
                   <button
                     type="button"
                     onClick={onSignInGoogle}
-                    className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-medium text-white transition hover:bg-emerald-500"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800"
                   >
                     <LogIn className="h-3.5 w-3.5" />
                     <span>Sign In</span>

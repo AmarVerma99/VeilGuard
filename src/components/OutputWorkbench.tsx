@@ -57,7 +57,7 @@ export function OutputWorkbench({
   onGuestAndSave,
 }: OutputWorkbenchProps) {
   return (
-    <section className="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 sm:p-5">
+    <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
       <TelemetryBar
         telemetry={telemetry}
         maskedCount={maskedCount}
@@ -65,21 +65,21 @@ export function OutputWorkbench({
         isRunningStage2={isRunningStage2}
       />
 
-      {/* Clear, Always-Visible Tabs */}
-      <div className="flex flex-wrap gap-1.5 border-b border-slate-800 pb-3">
+      {/* Clean Editorial Underline Tabs */}
+      <div className="flex flex-wrap gap-4 border-b border-slate-200">
         <button
           type="button"
           onClick={() => onTabChange("analysis")}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+          className={`inline-flex items-center gap-1.5 border-b-2 pb-2.5 text-xs font-semibold transition ${
             activeTab === "analysis"
-              ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-500/40"
-              : "text-slate-400 hover:bg-slate-800/70 hover:text-slate-200"
+              ? "border-teal-700 text-slate-900"
+              : "border-transparent text-slate-500 hover:text-slate-800"
           }`}
         >
           <FileSearch className="h-3.5 w-3.5" />
           <span>Risk Audit &amp; Rewrite</span>
           {analysis && (
-            <span className="rounded bg-slate-950/80 px-1.5 py-0.5 text-[10px] text-sky-300">
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700">
               {analysis.riskScore}/100
             </span>
           )}
@@ -88,16 +88,16 @@ export function OutputWorkbench({
         <button
           type="button"
           onClick={() => onTabChange("shield")}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+          className={`inline-flex items-center gap-1.5 border-b-2 pb-2.5 text-xs font-semibold transition ${
             activeTab === "shield"
-              ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-500/40"
-              : "text-slate-400 hover:bg-slate-800/70 hover:text-slate-200"
+              ? "border-teal-700 text-slate-900"
+              : "border-transparent text-slate-500 hover:text-slate-800"
           }`}
         >
           <Shield className="h-3.5 w-3.5" />
           <span>Privacy Shield Diff</span>
           {redactedText && (
-            <span className="rounded bg-slate-950/80 px-1.5 py-0.5 text-[10px] text-emerald-300">
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
               {maskedCount} masked
             </span>
           )}
@@ -106,10 +106,10 @@ export function OutputWorkbench({
         <button
           type="button"
           onClick={() => onTabChange("proof")}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+          className={`inline-flex items-center gap-1.5 border-b-2 pb-2.5 text-xs font-semibold transition ${
             activeTab === "proof"
-              ? "bg-purple-500/20 text-purple-200 ring-1 ring-purple-500/40"
-              : "text-slate-400 hover:bg-slate-800/70 hover:text-slate-200"
+              ? "border-teal-700 text-slate-900"
+              : "border-transparent text-slate-500 hover:text-slate-800"
           }`}
         >
           <ShieldCheck className="h-3.5 w-3.5" />

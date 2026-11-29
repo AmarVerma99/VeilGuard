@@ -9,7 +9,7 @@ import {
   Lock,
   LockOpen,
   ShieldAlert,
-  Sparkles,
+  ShieldCheck,
 } from "lucide-react";
 import { rehydrateTextLocally } from "../services/privacy/rehydrate";
 import type { AnalysisResult, RedactedEntity } from "../types/privacy";
@@ -31,17 +31,17 @@ interface AnalysisPanelProps {
 }
 
 const RISK_STYLES: Record<AnalysisResult["riskLevel"], string> = {
-  low: "border-emerald-500/40 bg-emerald-500/15 text-emerald-300",
-  medium: "border-amber-500/40 bg-amber-500/15 text-amber-300",
-  high: "border-orange-500/40 bg-orange-500/15 text-orange-300",
-  critical: "border-rose-500/40 bg-rose-500/15 text-rose-300",
+  low: "border-emerald-200 bg-emerald-50 text-emerald-800",
+  medium: "border-amber-200 bg-amber-50 text-amber-800",
+  high: "border-orange-200 bg-orange-50 text-orange-800",
+  critical: "border-rose-200 bg-rose-50 text-rose-800",
 };
 
 const RISK_BAR_COLORS: Record<AnalysisResult["riskLevel"], string> = {
-  low: "bg-emerald-500",
+  low: "bg-emerald-600",
   medium: "bg-amber-500",
   high: "bg-orange-500",
-  critical: "bg-rose-500",
+  critical: "bg-rose-600",
 };
 
 export function AnalysisPanel({
@@ -95,7 +95,8 @@ export function AnalysisPanel({
       displayedRewrite,
     ].join("\n");
 
-    const mime = ext === "md" ? "text/markdown;charset=utf-8" : "text/plain;charset=utf-8";
+    const mime =
+      ext === "md" ? "text/markdown;charset=utf-8" : "text/plain;charset=utf-8";
     const blob = new Blob([report], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -108,7 +109,7 @@ export function AnalysisPanel({
   return (
     <div className="flex flex-col gap-3.5">
       {warning && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
           {warning}
         </div>
       )}
@@ -116,14 +117,16 @@ export function AnalysisPanel({
       {analysis ? (
         <div className="space-y-4">
           {maskedCount > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
               <span>
-                <strong>{maskedCount}</strong> sensitive item{maskedCount === 1 ? "" : "s"} masked locally before cloud analysis.
+                <strong>{maskedCount}</strong> sensitive item
+                {maskedCount === 1 ? "" : "s"} masked locally before cloud
+                analysis.
               </span>
               <button
                 type="button"
                 onClick={onJumpToShield}
-                className="font-semibold text-emerald-300 underline-offset-2 hover:underline"
+                className="font-semibold text-teal-800 underline-offset-2 hover:underline"
               >
                 See what was hidden →
               </button>
@@ -131,16 +134,16 @@ export function AnalysisPanel({
           )}
 
           {/* Risk Score Meter + Save/Export Controls */}
-          <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-3.5">
+          <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <ShieldAlert className="h-5 w-5 text-sky-400" />
+                <ShieldAlert className="h-5 w-5 text-slate-700" />
                 <div>
-                  <div className="text-[11px] text-slate-400">
+                  <div className="text-[11px] font-medium text-slate-500">
                     Privacy &amp; Security Risk Score
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-base font-bold text-white">
+                    <span className="text-base font-bold text-slate-900">
                       {analysis.riskScore} / 100
                     </span>
                     <span
@@ -156,7 +159,7 @@ export function AnalysisPanel({
                 <button
                   type="button"
                   onClick={() => handleDownload("md")}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>.md</span>
@@ -164,7 +167,7 @@ export function AnalysisPanel({
                 <button
                   type="button"
                   onClick={() => handleDownload("txt")}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>.txt</span>
@@ -175,11 +178,11 @@ export function AnalysisPanel({
                     type="button"
                     disabled={isSaving}
                     onClick={onSaveAudit}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-sky-500 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800 disabled:opacity-50"
                   >
                     {savedId ? (
                       <>
-                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
                         <span>Saved to Firestore</span>
                       </>
                     ) : (
@@ -194,7 +197,7 @@ export function AnalysisPanel({
                     type="button"
                     disabled={isSaving}
                     onClick={onGuestAndSave}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-sky-500"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800"
                   >
                     <BookmarkPlus className="h-3.5 w-3.5" />
                     <span>Guest Sign-In &amp; Save</span>
@@ -203,7 +206,7 @@ export function AnalysisPanel({
               </div>
             </div>
 
-            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-200">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${RISK_BAR_COLORS[analysis.riskLevel]}`}
                 style={{ width: `${Math.max(4, analysis.riskScore)}%` }}
@@ -213,10 +216,10 @@ export function AnalysisPanel({
 
           {/* Executive Summary */}
           <div className="space-y-1.5">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Executive Summary
             </h3>
-            <p className="rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs leading-relaxed text-slate-200">
+            <p className="rounded-xl border border-slate-200 bg-white p-3.5 text-xs leading-relaxed text-slate-700">
               {analysis.executiveSummary}
             </p>
           </div>
@@ -224,33 +227,33 @@ export function AnalysisPanel({
           {/* Findings */}
           {analysis.findings.length > 0 && (
             <div className="space-y-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Key Risks &amp; Findings
               </h3>
               <div className="space-y-2">
                 {analysis.findings.map((finding, idx) => (
                   <div
                     key={idx}
-                    className="rounded-xl border border-slate-800 bg-slate-950/60 p-3"
+                    className="rounded-xl border border-slate-200 bg-white p-3"
                   >
                     <div className="mb-1 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-900">
                         <AlertTriangle
                           className={`h-3.5 w-3.5 ${
                             finding.severity === "high"
-                              ? "text-rose-400"
+                              ? "text-rose-600"
                               : finding.severity === "medium"
-                                ? "text-amber-400"
-                                : "text-emerald-400"
+                                ? "text-amber-600"
+                                : "text-emerald-600"
                           }`}
                         />
                         {finding.title}
                       </span>
-                      <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] uppercase text-slate-300">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
                         {finding.severity}
                       </span>
                     </div>
-                    <p className="text-xs leading-relaxed text-slate-400">
+                    <p className="text-xs leading-relaxed text-slate-600">
                       {finding.detail}
                     </p>
                   </div>
@@ -262,16 +265,16 @@ export function AnalysisPanel({
           {/* Action Items */}
           {analysis.actionItems.length > 0 && (
             <div className="space-y-1.5">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Recommended Next Steps
               </h3>
-              <ul className="space-y-1.5 rounded-xl border border-slate-800 bg-slate-950/60 p-3">
+              <ul className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
                 {analysis.actionItems.map((item, idx) => (
                   <li
                     key={idx}
-                    className="flex items-start gap-2 text-xs text-slate-200"
+                    className="flex items-start gap-2 text-xs text-slate-700"
                   >
-                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                    <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-700" />
                     <span>{item}</span>
                   </li>
                 ))}
@@ -282,19 +285,19 @@ export function AnalysisPanel({
           {/* Safe Rewrite + Local Re-Hydration */}
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
                 Safe Rewrite
               </h3>
               <div className="flex flex-wrap items-center gap-1.5">
                 {entities.length > 0 && (
-                  <div className="inline-flex rounded-lg border border-slate-700 bg-slate-950 p-0.5 text-[11px]">
+                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px]">
                     <button
                       type="button"
                       onClick={() => onToggleRehydrate(false)}
                       className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium transition ${
                         !rehydrate
-                          ? "bg-slate-800 text-white"
-                          : "text-slate-400 hover:text-slate-200"
+                          ? "bg-white text-slate-900 shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
                       <Lock className="h-3 w-3" />
@@ -305,8 +308,8 @@ export function AnalysisPanel({
                       onClick={() => onToggleRehydrate(true)}
                       className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium transition ${
                         rehydrate
-                          ? "bg-purple-600/30 text-purple-200"
-                          : "text-slate-400 hover:text-slate-200"
+                          ? "bg-teal-700 text-white shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
                       <LockOpen className="h-3 w-3" />
@@ -318,10 +321,10 @@ export function AnalysisPanel({
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   {copied ? (
-                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
                   ) : (
                     <Copy className="h-3.5 w-3.5" />
                   )}
@@ -330,25 +333,45 @@ export function AnalysisPanel({
               </div>
             </div>
 
-            <div className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-800 bg-slate-950 p-3.5 text-xs leading-relaxed text-slate-200">
+            <div className="max-h-56 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 text-xs leading-relaxed text-slate-800">
               {displayedRewrite}
             </div>
           </div>
         </div>
       ) : (
-        <div className="flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-6 text-center">
-          <Sparkles className="mb-3 h-8 w-8 text-emerald-400/70" />
-          <h3 className="text-sm font-semibold text-white">
-            Ready to Shield &amp; Analyze
-          </h3>
-          <p className="mt-1 max-w-md text-xs leading-relaxed text-slate-400">
-            Click <strong className="text-emerald-400">Protect Locally &amp; Analyze</strong> on the left to watch VeilGuard:
-          </p>
-          <ol className="mt-3 space-y-1.5 text-left text-xs text-slate-300">
-            <li>1. Mask names, emails, SSNs &amp; API keys on your device.</li>
-            <li>2. Send only safe bracketed tokens to Cloud Gemini.</li>
-            <li>3. Generate a risk audit &amp; rewrite you can restore locally.</li>
-          </ol>
+        <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50/70 p-5">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-teal-700 ring-1 ring-teal-200">
+              <ShieldCheck className="h-5 w-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                What happens when you click Protect Locally &amp; Analyze
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                VeilGuard splits AI processing into two steps so sensitive data never reaches cloud servers unmasked:
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="rounded-lg border border-slate-200 bg-white p-3">
+              <div className="text-xs font-semibold text-slate-900">
+                Automatic Local Detection
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                Catches API keys, emails, SSNs, phone numbers, IP addresses, and names inside Chrome before any cloud call.
+              </p>
+            </div>
+            <div className="rounded-lg border border-slate-200 bg-white p-3">
+              <div className="text-xs font-semibold text-slate-900">
+                Verifiable Zero-Leak Proof
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
+                Switch to <strong>Privacy Shield Diff</strong> or <strong>Cloud Payload Proof</strong> anytime to verify exact tokens sent to Gemini.
+              </p>
+            </div>
+          </div>
         </div>
       )}
     </div>

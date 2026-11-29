@@ -38,83 +38,87 @@ export function SystemConfigModal({
       role="dialog"
       aria-modal="true"
       aria-label="Firebase and Hybrid AI System Diagnostics"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-xl rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+      <div className="w-full max-w-xl rounded-xl border border-slate-200 bg-white shadow-xl">
+        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2">
-            <Sliders className="h-4 w-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-white">
+            <Sliders className="h-4 w-4 text-teal-700" />
+            <h3 className="text-sm font-semibold text-slate-900">
               Firebase &amp; Hybrid AI System Diagnostics
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="space-y-4 p-5 text-xs">
-          <div className="rounded-xl border border-slate-800 bg-slate-950 p-3.5 space-y-2">
-            <div className="flex items-center gap-2 font-semibold text-white">
-              <Database className="h-4 w-4 text-sky-400" />
+        <div className="space-y-3.5 p-5 text-xs">
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <div className="flex items-center gap-2 font-semibold text-slate-900">
+              <Database className="h-4 w-4 text-blue-600" />
               <span>Firebase Project &amp; App Check</span>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-slate-300">
-              <span className="text-slate-400">Project ID:</span>
-              <span className="font-mono">{projectInfo.projectId}</span>
-              <span className="text-slate-400">SDK Configured:</span>
+            <div className="grid grid-cols-2 gap-2 text-slate-700">
+              <span className="text-slate-500">Project ID:</span>
+              <span className="font-mono font-medium">{projectInfo.projectId}</span>
+              <span className="text-slate-500">SDK Configured:</span>
               <span>{projectInfo.configured ? "Yes" : "Pending (.env.local)"}</span>
-              <span className="text-slate-400">App Check Status:</span>
-              <span className="font-mono text-emerald-300">
+              <span className="text-slate-500">App Check Status:</span>
+              <span className="font-mono font-medium text-teal-700">
                 {projectInfo.appCheckStatus}
               </span>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-950 p-3.5 space-y-2">
-            <div className="flex items-center gap-2 font-semibold text-white">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
+          <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <div className="flex items-center gap-2 font-semibold text-slate-900">
+              <ShieldCheck className="h-4 w-4 text-teal-700" />
               <span>
                 Remote Config ({remoteConfig.source === "remote" ? "Live" : "In-App Defaults"})
               </span>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-slate-300">
-              <span className="text-slate-400">cloud_model_name:</span>
+            <div className="grid grid-cols-2 gap-2 text-slate-700">
+              <span className="text-slate-500">cloud_model_name:</span>
               <span className="font-mono">{remoteConfig.cloudModelName}</span>
-              <span className="text-slate-400">prefer_on_device_redaction:</span>
+              <span className="text-slate-500">prefer_on_device_redaction:</span>
               <span className="font-mono">
                 {String(remoteConfig.preferOnDeviceRedaction)}
               </span>
-              <span className="text-slate-400">max_on_device_chars:</span>
+              <span className="text-slate-500">max_on_device_chars:</span>
               <span className="font-mono">{remoteConfig.maxOnDeviceChars}</span>
-              <span className="text-slate-400">default_analysis_focus:</span>
+              <span className="text-slate-500">default_analysis_focus:</span>
               <span className="font-mono">{remoteConfig.defaultAnalysisFocus}</span>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-950 p-3.5 space-y-1.5">
-            <div className="flex items-center gap-2 font-semibold text-white">
-              <Cpu className="h-4 w-4 text-purple-400" />
+          <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <div className="flex items-center gap-2 font-semibold text-slate-900">
+              <Cpu className="h-4 w-4 text-slate-700" />
               <span>On-Device Model Capability (Chrome Prompt API)</span>
             </div>
-            <p className="text-slate-300">
+            <p className="text-slate-700">
               Status: <strong className="font-mono">{capability.status}</strong> —{" "}
               {capability.detail}
             </p>
-            <p className="text-slate-400">
-              To test on-device Gemini Nano locally in Chrome Desktop, enable{" "}
-              <code className="text-slate-200">
-                chrome://flags/#prompt-api-for-gemini-nano
+            <p className="text-slate-500">
+              To enable local Gemma 4 / Gemini Nano in Chrome Desktop, open{" "}
+              <code className="rounded bg-white px-1 py-0.5 text-slate-800 ring-1 ring-slate-200">
+                chrome://flags
+              </code>{" "}
+              and enable{" "}
+              <code className="rounded bg-white px-1 py-0.5 text-slate-800 ring-1 ring-slate-200">
+                #prompt-api
               </code>{" "}
               and{" "}
-              <code className="text-slate-200">
-                chrome://flags/#optimization-guide-on-device-model
+              <code className="rounded bg-white px-1 py-0.5 text-slate-800 ring-1 ring-slate-200">
+                #gemma4-for-built-in-ai
               </code>
-              . On other browsers, VeilGuard automatically uses Cloud Fallback.
+              .
             </p>
           </div>
         </div>

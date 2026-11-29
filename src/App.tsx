@@ -404,7 +404,7 @@ export function App() {
   const isBusy = isRunningStage1 || isRunningStage2;
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-[#F6F7F9] text-slate-900">
       <HeaderBar
         user={user}
         online={online}
@@ -426,12 +426,12 @@ export function App() {
 
       <main className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6">
         {!isFirebaseConfigured && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+          <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
             <div>
               <strong>Firebase Setup Pending:</strong> Copy{" "}
-              <code className="rounded bg-slate-900 px-1 py-0.5">.env.example</code>{" "}
-              to <code className="rounded bg-slate-900 px-1 py-0.5">.env.local</code>{" "}
+              <code className="rounded bg-white px-1 py-0.5 ring-1 ring-amber-200">.env.example</code>{" "}
+              to <code className="rounded bg-white px-1 py-0.5 ring-1 ring-amber-200">.env.local</code>{" "}
               with your Firebase Web App config and App Check settings to activate
               Firebase AI Logic, Auth, Remote Config, and Firestore. The local
               regex privacy shield already runs offline right now.
@@ -440,7 +440,7 @@ export function App() {
         )}
 
         {authError && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800">
             {authError}
           </div>
         )}

@@ -18,9 +18,9 @@ export function PayloadProofView({
 
   if (!redactedText) {
     return (
-      <div className="flex min-h-[300px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-8 text-center">
-        <ShieldCheck className="mb-2 h-8 w-8 text-slate-600" />
-        <p className="text-xs text-slate-400">
+      <div className="flex min-h-[260px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 p-8 text-center">
+        <ShieldCheck className="mb-2 h-8 w-8 text-slate-400" />
+        <p className="text-xs text-slate-600">
           Run <strong>Mask Locally Only</strong> or{" "}
           <strong>Protect Locally &amp; Analyze</strong> to inspect the exact
           zero-leak payload sent to Google Cloud.
@@ -32,10 +32,10 @@ export function PayloadProofView({
   return (
     <div className="space-y-3">
       <div
-        className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+        className={`flex items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-xs ${
           protectedLocally
-            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-            : "border-amber-500/30 bg-amber-500/10 text-amber-200"
+            ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+            : "border-amber-200 bg-amber-50 text-amber-900"
         }`}
       >
         <span className="font-medium">
@@ -50,8 +50,8 @@ export function PayloadProofView({
 
       <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         {/* Left: Kept in browser RAM */}
-        <div className="flex flex-col rounded-xl border border-emerald-500/25 bg-slate-950 p-3.5">
-          <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
+        <div className="flex flex-col rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+          <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-teal-800">
             <Lock className="h-3.5 w-3.5" />
             <span>Stayed Strictly in Browser RAM</span>
           </div>
@@ -64,12 +64,12 @@ export function PayloadProofView({
               {activeEntities.map((ent) => (
                 <div
                   key={ent.id}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/70 px-2.5 py-1.5"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
                 >
-                  <span className="font-semibold text-emerald-300">
+                  <span className="font-semibold text-teal-700">
                     {ent.placeholder}
                   </span>
-                  <span className="truncate text-slate-300" title={ent.originalValue}>
+                  <span className="truncate text-slate-700" title={ent.originalValue}>
                     {ent.originalValue}
                   </span>
                 </div>
@@ -79,12 +79,12 @@ export function PayloadProofView({
         </div>
 
         {/* Right: Exact payload sent to Cloud Gemini */}
-        <div className="flex flex-col rounded-xl border border-sky-500/25 bg-slate-950 p-3.5">
-          <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-sky-300">
+        <div className="flex flex-col rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+          <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-blue-800">
             <Cloud className="h-3.5 w-3.5" />
             <span>Exact Payload Sent to Cloud Gemini</span>
           </div>
-          <pre className="max-h-64 overflow-y-auto whitespace-pre-wrap font-mono text-[11px] leading-relaxed text-sky-100">
+          <pre className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-white p-2.5 font-mono text-[11px] leading-relaxed text-slate-800">
             {redactedText}
           </pre>
         </div>
