@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { Info } from "lucide-react";
-import { AnalysisPanel } from "./components/AnalysisPanel";
 import { HeaderBar } from "./components/HeaderBar";
 import { HistoryDrawer } from "./components/HistoryDrawer";
 import { InputPanel } from "./components/InputPanel";
-import { RedactionDiff } from "./components/RedactionDiff";
+import { OutputWorkbench, type OutputTab } from "./components/OutputWorkbench";
+import { PipelineStepper } from "./components/PipelineStepper";
 import { SystemConfigModal } from "./components/SystemConfigModal";
-import { TelemetryBar } from "./components/TelemetryBar";
 import { SAMPLE_DOCUMENTS } from "./data/sampleDocs";
 import {
   checkOnDeviceCapability,
@@ -49,6 +48,8 @@ export function App() {
   const [online, setOnline] = useState<boolean>(
     typeof navigator !== "undefined" ? navigator.onLine : true,
   );
+  const [simulateOffline, setSimulateOffline] = useState(false);
+
   const [capability, setCapability] = useState<LocalDeviceCapability>({
     status: "unavailable",
     detail: "Checking on-device Gemini Nano availability...",
@@ -59,6 +60,9 @@ export function App() {
   const [modePreference, setModePreference] =
     useState<HybridModePreference>("auto");
 
+  const [selectedSampleId, setSelectedSampleId] = useState<string | null>(
+    defaultSample.id,
+  );
   const [title, setTitle] = useState(defaultSample.title);
   const [category, setCategory] = useState<DocumentCategory>(
     defaultSample.category,
@@ -67,6 +71,9 @@ export function App() {
   const [customTerms, setCustomTerms] = useState<string[]>([]);
   const [newCustomTerm, setNewCustomTerm] = useState("");
   const [focus, setFocus] = useState<"audit" | "summary" | "rewrite">("audit");
+
+  const [activeTab, setActiveTab] = useState<OutputTab>("analysis");
+  const [rehydrate, setRehydrate] = useState(false);
 
   const [entities, setEntities] = useState<RedactedEntity[]>([]);
   const [redactedText, setRedactedText] = useState("");
@@ -92,6 +99,15 @@ export function App() {
   const [nanoDownloadPct, setNanoDownloadPct] = useState<number | null>(null);
 
   const projectInfo = getFirebaseProjectInfo();
+  const effectiveOnline = online && !simulateOffline;
+  const effectiveMode: HybridModePreference = simulateOffline
+    ? "only-on-device"
+    : modePreference;
+
+  const refreshCapability = useCallback(async () => {
+    const cap = await checkOnDeviceCapability();
+    setCapability(cap);
+  }, []);
 
   useEffect(() => {
     const handleOnline = () => setOnline(true);
@@ -99,7 +115,7 @@ export function App() {
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
 
-    void checkOnDeviceCapability().then(setCapability);
+    void refreshCapability();
     void loadRemoteAppConfig().then((cfg) => {
       setRemoteConfig(cfg);
       setFocus(cfg.defaultAnalysisFocus);
@@ -119,7 +135,16 @@ export function App() {
       window.removeEventListener("offline", handleOffline);
       unsub?.();
     };
-  }, []);
+  }, [refreshCapability]);
+
+  // Poll Chrome Prompt API while downloading so badge flips to "Nano Ready" automatically
+  useEffect(() => {
+    if (capability.status !== "downloading") return;
+    const timer = window.setInterval(() => {
+      void refreshCapability();
+    }, 8000);
+    return () => window.clearInterval(timer);
+  }, [capability.status, refreshCapability]);
 
   const refreshAudits = useCallback(async (uid: string) => {
     setLoadingAudits(true);
@@ -137,12 +162,7 @@ export function App() {
     }
   }, [historyOpen, user, refreshAudits]);
 
-  const handleSelectSample = (sampleId: string) => {
-    const found = SAMPLE_DOCUMENTS.find((s) => s.id === sampleId);
-    if (!found) return;
-    setTitle(found.title);
-    setCategory(found.category);
-    setRawText(found.content);
+  const resetOutputs = () => {
     setEntities([]);
     setRedactedText("");
     setRedactionCounts({});
@@ -151,11 +171,33 @@ export function App() {
     setStage1Warning(undefined);
     setStage2Warning(undefined);
     setSavedId(null);
+    setRehydrate(false);
+  };
+
+  const handleSelectSample = (sampleId: string) => {
+    const found = SAMPLE_DOCUMENTS.find((s) => s.id === sampleId);
+    if (!found) return;
+    setSelectedSampleId(found.id);
+    setTitle(found.title);
+    setCategory(found.category);
+    setRawText(found.content);
+    resetOutputs();
   };
 
   const handleRawTextChange = (nextText: string) => {
     setRawText(nextText);
+    setSelectedSampleId(null);
     setSavedId(null);
+  };
+
+  const handleClearAll = () => {
+    setSelectedSampleId(null);
+    setTitle("");
+    setCategory("custom");
+    setRawText("");
+    setCustomTerms([]);
+    setNewCustomTerm("");
+    resetOutputs();
   };
 
   const handleAddCustomTerm = () => {
@@ -185,7 +227,7 @@ export function App() {
       const res = await runStage1Redaction({
         rawText,
         customTerms,
-        modePreference,
+        modePreference: effectiveMode,
         cloudModelName: remoteConfig.cloudModelName,
         maxOnDeviceChars: remoteConfig.maxOnDeviceChars,
       });
@@ -198,7 +240,7 @@ export function App() {
         stage1LatencyMs: res.stage1LatencyMs,
         stage2Engine: "offline-unavailable",
         stage2LatencyMs: 0,
-        online,
+        online: effectiveOnline,
       });
       return res;
     } finally {
@@ -218,7 +260,7 @@ export function App() {
         redactedText: sanitizedInput,
         category,
         focus,
-        modePreference,
+        modePreference: effectiveMode,
         cloudModelName: remoteConfig.cloudModelName,
       });
       setAnalysis(res.analysis);
@@ -230,7 +272,7 @@ export function App() {
           stage1Telemetry?.latencyMs ?? prev?.stage1LatencyMs ?? 0,
         stage2Engine: res.stage2Engine,
         stage2LatencyMs: res.stage2LatencyMs,
-        online,
+        online: effectiveOnline,
       }));
     } finally {
       setIsRunningStage2(false);
@@ -240,10 +282,12 @@ export function App() {
   const handleRunShieldOnly = async () => {
     setAnalysis(null);
     setStage2Warning(undefined);
+    setActiveTab("shield");
     await executeStage1();
   };
 
   const handleRunFullPipeline = async () => {
+    setActiveTab("analysis");
     const s1 = await executeStage1();
     await executeStage2(s1.redactedText, {
       engine: s1.stage1Engine,
@@ -253,16 +297,19 @@ export function App() {
 
   const handleAnalyzeRedacted = async () => {
     if (!redactedText) return;
+    setActiveTab("analysis");
     await executeStage2(redactedText);
   };
 
-  const handleSaveAudit = async () => {
-    if (!user || !analysis || !telemetry || !redactedText) return;
+  const handleSaveAudit = async (overrideUser?: User | null) => {
+    const activeUser = overrideUser ?? user;
+    if (!activeUser || !analysis || !telemetry || !redactedText) return;
     setIsSaving(true);
+    setAuthError(null);
     try {
       const id = await saveSanitizedAudit({
-        userId: user.uid,
-        title,
+        userId: activeUser.uid,
+        title: title || "Sanitized Audit",
         category,
         redactedText,
         redactionCounts,
@@ -276,6 +323,20 @@ export function App() {
       );
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleGuestAndSave = async () => {
+    setAuthError(null);
+    try {
+      const guestUser = await signInAsGuest();
+      if (guestUser) {
+        await handleSaveAudit(guestUser);
+      }
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : "Guest authentication failed.",
+      );
     }
   };
 
@@ -300,6 +361,7 @@ export function App() {
   };
 
   const handleLoadSavedAudit = (audit: SanitizedAuditRecord) => {
+    setSelectedSampleId(null);
     setTitle(audit.title);
     setCategory(audit.category);
     setRawText(audit.redactedText);
@@ -309,6 +371,8 @@ export function App() {
     setAnalysis(audit.analysis);
     setTelemetry(audit.telemetry);
     setSavedId(audit.id);
+    setRehydrate(false);
+    setActiveTab("analysis");
   };
 
   const handleDeleteAudit = async (auditId: string) => {
@@ -324,8 +388,7 @@ export function App() {
       await warmupOnDeviceModel(remoteConfig.cloudModelName, (pct) => {
         setNanoDownloadPct(pct);
       });
-      const updated = await checkOnDeviceCapability();
-      setCapability(updated);
+      await refreshCapability();
     } catch (err) {
       setAuthError(
         err instanceof Error
@@ -345,13 +408,16 @@ export function App() {
       <HeaderBar
         user={user}
         online={online}
+        simulateOffline={simulateOffline}
+        onToggleSimulateOffline={() => setSimulateOffline((v) => !v)}
         capability={capability}
         nanoDownloadPct={nanoDownloadPct}
         modePreference={modePreference}
         onModeChange={setModePreference}
         onWarmupNano={() => void handleWarmupNano()}
-        onSignInGoogle={handleSignInGoogle}
-        onSignInGuest={handleSignInGuest}
+        onRefreshCapability={() => void refreshCapability()}
+        onSignInGoogle={() => void handleSignInGoogle()}
+        onSignInGuest={() => void handleSignInGuest()}
         onSignOut={() => void signOutUser()}
         onOpenHistory={() => setHistoryOpen(true)}
         onOpenConfig={() => setConfigModalOpen(true)}
@@ -379,26 +445,32 @@ export function App() {
           </div>
         )}
 
-        <TelemetryBar
-          telemetry={telemetry}
+        <PipelineStepper
+          hasRedaction={Boolean(redactedText)}
           maskedCount={maskedCount}
           isRunningStage1={isRunningStage1}
           isRunningStage2={isRunningStage2}
+          analysis={analysis}
+          telemetry={telemetry}
+          rehydrated={rehydrate}
         />
 
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="lg:col-span-5">
             <InputPanel
               title={title}
               category={category}
               rawText={rawText}
+              selectedSampleId={selectedSampleId}
               customTerms={customTerms}
               newCustomTerm={newCustomTerm}
               focus={focus}
+              maxOnDeviceChars={remoteConfig.maxOnDeviceChars}
               isBusy={isBusy}
               onTitleChange={setTitle}
               onCategoryChange={setCategory}
               onRawTextChange={handleRawTextChange}
+              onClearAll={handleClearAll}
               onNewCustomTermChange={setNewCustomTerm}
               onAddCustomTerm={handleAddCustomTerm}
               onRemoveCustomTerm={(term) =>
@@ -406,30 +478,37 @@ export function App() {
               }
               onFocusChange={setFocus}
               onSelectSample={handleSelectSample}
-              onRunShieldOnly={handleRunShieldOnly}
-              onRunFullPipeline={handleRunFullPipeline}
-            />
-
-            <RedactionDiff
-              redactedText={redactedText}
-              entities={entities}
-              redactionCounts={redactionCounts}
-              aiWarning={stage1Warning}
-              onToggleEntity={handleToggleEntity}
-              onAnalyzeRedacted={handleAnalyzeRedacted}
-              isAnalyzing={isRunningStage2}
+              onRunShieldOnly={() => void handleRunShieldOnly()}
+              onRunFullPipeline={() => void handleRunFullPipeline()}
             />
           </div>
 
-          <AnalysisPanel
-            analysis={analysis}
-            entities={entities}
-            warning={stage2Warning}
-            isSaving={isSaving}
-            savedId={savedId}
-            canSaveToCloud={Boolean(user && isFirebaseConfigured)}
-            onSaveAudit={handleSaveAudit}
-          />
+          <div className="lg:col-span-7">
+            <OutputWorkbench
+              activeTab={activeTab}
+              onTabChange={setActiveTab}
+              telemetry={telemetry}
+              maskedCount={maskedCount}
+              isRunningStage1={isRunningStage1}
+              isRunningStage2={isRunningStage2}
+              redactedText={redactedText}
+              entities={entities}
+              redactionCounts={redactionCounts}
+              stage1Warning={stage1Warning}
+              stage2Warning={stage2Warning}
+              analysis={analysis}
+              rehydrate={rehydrate}
+              onToggleRehydrate={setRehydrate}
+              isSaving={isSaving}
+              savedId={savedId}
+              canSaveToCloud={Boolean(user && isFirebaseConfigured)}
+              firebaseConfigured={isFirebaseConfigured}
+              onToggleEntity={handleToggleEntity}
+              onAnalyzeRedacted={() => void handleAnalyzeRedacted()}
+              onSaveAudit={() => void handleSaveAudit()}
+              onGuestAndSave={() => void handleGuestAndSave()}
+            />
+          </div>
         </div>
       </main>
 

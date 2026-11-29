@@ -1,4 +1,4 @@
-import { Cloud, Cpu, Lock, ShieldAlert, Zap } from "lucide-react";
+import { Cloud, Cpu, Lock, ShieldAlert, ShieldCheck, Zap } from "lucide-react";
 import type { Stage1Engine, Stage2Engine, TelemetryData } from "../types/privacy";
 
 interface TelemetryBarProps {
@@ -51,9 +51,9 @@ function renderStage2Badge(engine: Stage2Engine) {
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-md bg-slate-700/60 px-2 py-0.5 text-xs font-medium text-slate-300">
+    <span className="inline-flex items-center gap-1 rounded-md bg-slate-800 px-2 py-0.5 text-xs font-medium text-slate-300">
       <ShieldAlert className="h-3 w-3" />
-      Pending / Unavailable
+      Offline / Skipped
     </span>
   );
 }
@@ -69,14 +69,14 @@ export function TelemetryBar({
     telemetry?.stage1Engine === "regex-only";
 
   return (
-    <div className="rounded-xl border border-slate-800 bg-slate-900/70 px-4 py-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-4 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="font-medium text-slate-400">Stage 1 · Redact:</span>
+    <div className="rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <div className="flex items-center gap-1.5">
+            <span className="font-medium text-slate-400">Stage 1:</span>
             {isRunningStage1 ? (
-              <span className="animate-pulse text-emerald-300">
-                Running local shield...
+              <span className="animate-pulse font-medium text-emerald-300">
+                Masking locally...
               </span>
             ) : telemetry ? (
               <>
@@ -91,13 +91,13 @@ export function TelemetryBar({
             )}
           </div>
 
-          <span className="hidden text-slate-700 sm:inline">|</span>
+          <span className="hidden text-slate-700 sm:inline">•</span>
 
-          <div className="flex items-center gap-2">
-            <span className="font-medium text-slate-400">Stage 2 · Analyze:</span>
+          <div className="flex items-center gap-1.5">
+            <span className="font-medium text-slate-400">Stage 2:</span>
             {isRunningStage2 ? (
-              <span className="animate-pulse text-sky-300">
-                Analyzing sanitized text...
+              <span className="animate-pulse font-medium text-sky-300">
+                Running analysis...
               </span>
             ) : telemetry && telemetry.stage2LatencyMs > 0 ? (
               <>
@@ -108,24 +108,24 @@ export function TelemetryBar({
                 </span>
               </>
             ) : (
-              <span className="text-slate-500">Awaiting analysis</span>
+              <span className="text-slate-500">Waiting</span>
             )}
           </div>
         </div>
 
-        <div className="flex items-center gap-3 text-xs">
-          <span className="rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-slate-300">
-            Entities Masked:{" "}
-            <strong className="text-emerald-400">{maskedCount}</strong>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="rounded-md border border-slate-800 bg-slate-900 px-2 py-0.5 text-slate-300">
+            Masked: <strong className="text-emerald-400">{maskedCount}</strong>
           </span>
           {telemetry && (
             <span
-              className={`rounded-md border px-2.5 py-1 font-medium ${
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium ${
                 stage1ProtectedLocally
                   ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
                   : "border-amber-500/30 bg-amber-500/10 text-amber-300"
               }`}
             >
+              <ShieldCheck className="h-3 w-3" />
               {stage1ProtectedLocally
                 ? "Raw PII Sent to Cloud: 0 bytes"
                 : "Cloud Fallback Used for Stage 1"}

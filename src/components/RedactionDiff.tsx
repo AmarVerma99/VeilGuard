@@ -44,16 +44,11 @@ export function RedactionDiff({
   const segments = segmentRedactedText(redactedText, entities);
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900/60 p-4 sm:p-5">
+    <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h2 className="text-sm font-semibold text-white">
-            2. Local Redaction Shield Preview
-          </h2>
-          <p className="text-xs text-slate-400">
-            Verify masked tokens before sending sanitized text to Cloud Gemini
-          </p>
-        </div>
+        <p className="text-xs text-slate-400">
+          Click any green token pill below to mask/unmask before sending to Cloud Gemini.
+        </p>
 
         <div className="flex items-center gap-2">
           <button
@@ -103,7 +98,7 @@ export function RedactionDiff({
             </div>
           )}
 
-          <div className="max-h-60 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-slate-200">
+          <div className="max-h-64 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950 p-3.5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-slate-200">
             {segments.map((seg, idx) =>
               seg.entity ? (
                 <button
@@ -122,7 +117,7 @@ export function RedactionDiff({
           </div>
 
           {entities.length > 0 && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="flex items-center justify-between text-xs text-slate-400">
                 <span>
                   Detected Entities ({entities.filter((e) => e.enabled).length}/
@@ -134,7 +129,7 @@ export function RedactionDiff({
                   onClick={onAnalyzeRedacted}
                   className="font-medium text-sky-300 hover:text-sky-200 disabled:opacity-50"
                 >
-                  {isAnalyzing ? "Analyzing..." : "Re-run Cloud Analysis →"}
+                  {isAnalyzing ? "Analyzing..." : "Analyze Masked Text Now →"}
                 </button>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -165,10 +160,11 @@ export function RedactionDiff({
           )}
         </>
       ) : (
-        <div className="flex min-h-[140px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-6 text-center">
-          <ShieldCheck className="mb-2 h-7 w-7 text-slate-600" />
+        <div className="flex min-h-[260px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-6 text-center">
+          <ShieldCheck className="mb-2 h-8 w-8 text-slate-600" />
           <p className="text-xs text-slate-400">
-            Run <strong>Shield Only</strong> or <strong>Shield &amp; Analyze</strong> to inspect locally masked tokens.
+            Run <strong>Mask Locally Only</strong> or{" "}
+            <strong>Protect Locally &amp; Analyze</strong> to inspect locally masked tokens.
           </p>
         </div>
       )}
@@ -206,6 +202,6 @@ export function RedactionDiff({
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }

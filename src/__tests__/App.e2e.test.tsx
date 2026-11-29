@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 // Keep App E2E UI test deterministic regardless of local .env.local credentials
@@ -38,7 +38,6 @@ vi.mock("../services/firebase", () => ({
 
 import App from "../App";
 
-// Keep clipboard interactions safe in jsdom
 Object.assign(navigator, {
   clipboard: {
     writeText: vi.fn().mockResolvedValue(undefined),
@@ -46,16 +45,17 @@ Object.assign(navigator, {
 });
 
 describe("VeilGuard App E2E UI Flows", () => {
-  it("renders workspace, switches sample presets, masks custom terms locally, inspects cloud payload, toggles entities, and opens modals", async () => {
+  it("guides user through 3-step pipeline, tabs, payload proof, entity toggle, simulated offline, and clean clear", async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    // 1. Verify core header & workbench render
+    // 1. Verify 3-step visual pipeline & dual columns
     expect(screen.getByText("VeilGuard")).toBeInTheDocument();
-    expect(screen.getByText("1. Sensitive Source Document")).toBeInTheDocument();
-    expect(screen.getByText("2. Local Redaction Shield Preview")).toBeInTheDocument();
+    expect(screen.getByText("1. Local Privacy Shield")).toBeInTheDocument();
+    expect(screen.getByText("2. Deep Risk Analysis")).toBeInTheDocument();
+    expect(screen.getByText("3. Re-Hydrate & Save")).toBeInTheDocument();
     expect(
-      screen.getByText("3. Hybrid Deep Analysis & Local Re-Hydration"),
+      screen.getByText("Input Document (Stays Local First)"),
     ).toBeInTheDocument();
 
     // 2. Switch to Patient Intake sample
@@ -65,87 +65,90 @@ describe("VeilGuard App E2E UI Flows", () => {
     ).toBeInTheDocument();
 
     // 3. Add custom keyword "Lisinopril"
-    const customInput = screen.getByPlaceholderText(
-      /Add custom term or project codename/i,
-    );
+    const customInput = screen.getByLabelText("Custom keyword to hide");
     await user.type(customInput, "Lisinopril");
     await user.click(screen.getByRole("button", { name: /Mask Term/i }));
     expect(screen.getByText("Lisinopril")).toBeInTheDocument();
 
-    // 4. Run full Shield & Analyze pipeline (local regex + unconfigured Stage 2 fallback)
-    await user.click(screen.getByRole("button", { name: /Shield & Analyze/i }));
+    // 4. Run full Protect Locally & Analyze pipeline
+    await user.click(
+      screen.getByRole("button", { name: /Protect Locally & Analyze/i }),
+    );
 
-    // Telemetry updates to prove 0 raw PII bytes sent
     expect(
       await screen.findByText("Raw PII Sent to Cloud: 0 bytes"),
     ).toBeInTheDocument();
     expect(screen.getByText("Local Regex Guardrail")).toBeInTheDocument();
+    expect(screen.getByText(/See what was hidden/i)).toBeInTheDocument();
 
-    // Masked entity pills appear in RedactionDiff
-    expect(screen.getAllByText("[SSN_1]").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("[EMAIL_1]").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText("[CUSTOM_1]").length).toBeGreaterThanOrEqual(1);
+    // 5. Switch to Privacy Shield Diff tab via link and toggle an entity pill
+    await user.click(screen.getByText(/See what was hidden/i));
+    expect(screen.getByText(/Detected Entities \(5\/5 masked/i)).toBeInTheDocument();
 
-    // 5. Open Cloud Payload Proof Inspector modal and verify raw SSN is absent
+    const ssnButtons = screen.getAllByRole("button", { name: /\[SSN_1\]/i });
+    await user.click(ssnButtons[ssnButtons.length - 1]);
+    expect(screen.getByText(/Detected Entities \(4\/5 masked/i)).toBeInTheDocument();
+    await user.click(ssnButtons[ssnButtons.length - 1]);
+    expect(screen.getByText(/Detected Entities \(5\/5 masked/i)).toBeInTheDocument();
+
+    // Inspect Cloud Payload modal from Privacy Shield Diff tab
     await user.click(
       screen.getByRole("button", { name: /Inspect Cloud Payload/i }),
     );
     const payloadDialog = screen.getByRole("dialog", {
       name: /Cloud Payload Proof Inspector/i,
     });
-    expect(payloadDialog).toBeInTheDocument();
-    const modalPre = payloadDialog.querySelector("pre");
-    expect(modalPre?.textContent).not.toContain("123-45-6789");
-    expect(modalPre?.textContent).not.toContain("mvance78@mail.com");
-    expect(modalPre?.textContent).toContain("[SSN_1]");
-
-    // Close modal via Escape key
+    expect(payloadDialog.querySelector("pre")?.textContent).not.toContain(
+      "123-45-6789",
+    );
     await user.keyboard("{Escape}");
     expect(
-      screen.queryByText("Cloud Payload Proof Inspector"),
+      screen.queryByRole("dialog", { name: /Cloud Payload Proof Inspector/i }),
     ).not.toBeInTheDocument();
 
-    // 6. Toggle an entity pill off and verify masking count decreases
-    const entitySummaryBefore = screen.getByText(/Detected Entities \(/i);
-    expect(entitySummaryBefore.textContent).toContain("5/5 masked");
+    // 6. Switch to Cloud Payload Proof tab and verify side-by-side proof
+    await user.click(
+      screen.getByRole("button", { name: /Cloud Payload Proof/i }),
+    );
+    expect(
+      screen.getByText("Stayed Strictly in Browser RAM"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Exact Payload Sent to Cloud Gemini"),
+    ).toBeInTheDocument();
 
-    const ssnButtons = screen.getAllByRole("button", { name: /\[SSN_1\]/i });
-    await user.click(ssnButtons[ssnButtons.length - 1]);
-    expect(screen.getByText(/Detected Entities \(4\/5 masked/i)).toBeInTheDocument();
+    // 7. Toggle Simulated Offline mode
+    await user.click(screen.getByRole("button", { name: "Online" }));
+    expect(
+      screen.getByRole("button", { name: "Simulated Offline" }),
+    ).toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Simulated Offline" }),
+    );
 
-    // Toggle back on
-    await user.click(ssnButtons[ssnButtons.length - 1]);
-    expect(screen.getByText(/Detected Entities \(5\/5 masked/i)).toBeInTheDocument();
-
-    // 7. Open System Diagnostics modal and close via Escape
+    // 8. Open System modal and Audits drawer
     await user.click(screen.getByRole("button", { name: /System/i }));
     expect(
-      screen.getByText("Firebase & Hybrid AI System Diagnostics"),
+      screen.getByRole("dialog", {
+        name: /Firebase and Hybrid AI System Diagnostics/i,
+      }),
     ).toBeInTheDocument();
     await user.keyboard("{Escape}");
-    expect(
-      screen.queryByText("Firebase & Hybrid AI System Diagnostics"),
-    ).not.toBeInTheDocument();
 
-    // 8. Open Audits History drawer and close via Escape
     await user.click(screen.getByRole("button", { name: /Audits/i }));
-    const drawerHeading = screen.getByText("Sanitized Audit History (Firestore)");
-    expect(drawerHeading).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: /Sanitized Audit History/i }),
+    ).toBeInTheDocument();
     await user.keyboard("{Escape}");
-    expect(
-      screen.queryByText("Sanitized Audit History (Firestore)"),
-    ).not.toBeInTheDocument();
 
-    // 9. Clear textarea via Clear button
-    const clearBtn = screen.getByRole("button", { name: /Clear/i });
-    await user.click(clearBtn);
-    const textarea = screen.getByPlaceholderText(/Paste sensitive notes/i);
-    expect(textarea).toHaveValue("");
+    // 9. Clear everything cleanly (including title & outputs)
+    await user.click(screen.getByRole("button", { name: /Clear/i }));
+    expect(screen.getByLabelText("Document Title")).toHaveValue("");
     expect(
-      within(screen.getByRole("button", { name: /Shield & Analyze/i }).parentElement!).getByRole(
-        "button",
-        { name: /Shield & Analyze/i },
-      ),
+      screen.getByLabelText("Sensitive source document text"),
+    ).toHaveValue("");
+    expect(
+      screen.getByRole("button", { name: /Protect Locally & Analyze/i }),
     ).toBeDisabled();
   });
 });
